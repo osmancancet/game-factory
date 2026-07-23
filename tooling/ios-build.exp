@@ -1,0 +1,16 @@
+#!/usr/bin/expect -f
+# Drives the first-time interactive iOS credential setup for `eas build`.
+# Assumes an "Individual" Apple Developer account and accepts the default
+# "Yes" on the certificate / provisioning-profile confirmations.
+set timeout 600
+log_user 1
+spawn eas build -p ios --profile production --no-wait
+expect {
+  -re {Select your Apple Team Type} { send "\033\[B\033\[B\r"; exp_continue }
+  -re {\(y/N\)}   { send "y\r"; exp_continue }
+  -re {\(Y/n\)}   { send "\r";  exp_continue }
+  -re {Apple ID}  { puts "\n<<NEEDS_APPLE_LOGIN>>"; exit 3 }
+  -re {Username}  { puts "\n<<NEEDS_APPLE_LOGIN>>"; exit 3 }
+  timeout         { puts "\n<<EXPECT_TIMEOUT>>";    exit 2 }
+  eof             { puts "\n<<EXPECT_EOF>>" }
+}
